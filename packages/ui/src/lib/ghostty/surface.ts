@@ -1,6 +1,7 @@
 import { collectWrappedTerminalLinkLine, extractTerminalLinks } from './terminalLinks';
 import { canvasFontFamilies, isMonospaceFamily } from './fonts';
 import { observeTerminalViewport } from './hiddenBitmap';
+import { sendTerminalKeyTap } from './keyTap';
 import {
   GhosttyTerminalCore,
   type GhosttyScrollbar,
@@ -1321,7 +1322,7 @@ export class GhosttyTerminalSurface {
     if (this.restingInputValue.length > 0 && inputEvent.inputType === 'deleteContentBackward') {
       this.clearCompositionInputSuppression();
       this.resetInput();
-      this.sendKey('Backspace');
+      sendTerminalKeyTap(this.core, this.options, 'Backspace');
       return;
     }
     const data = this.typedInput() || inputEvent.data || '';
@@ -1332,19 +1333,12 @@ export class GhosttyTerminalSurface {
     }
     this.clearCompositionInputSuppression();
     if (this.restingInputValue.length > 0 && inputEvent.inputType === 'insertLineBreak' && data === '\n') {
-      this.sendKey('Enter');
+      sendTerminalKeyTap(this.core, this.options, 'Enter');
     } else if (data.length > 0) {
       this.options.onData(data);
     }
     this.resetInput();
   };
-
-  private sendKey(key: 'Backspace' | 'Enter'): void {
-    const event = new KeyboardEvent('keydown', { key, code: key });
-    const data = this.core.encodeKey(event, navigator.platform)
-      + this.core.encodeKey(event, navigator.platform, 'release');
-    if (data.length > 0) this.options.onData(data);
-  }
 
   private clearCompositionInputSuppression(): void {
     if (this.compositionSuppressionTimer !== null) {
