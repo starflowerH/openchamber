@@ -1321,7 +1321,7 @@ export class GhosttyTerminalSurface {
     if (this.restingInputValue.length > 0 && inputEvent.inputType === 'deleteContentBackward') {
       this.clearCompositionInputSuppression();
       this.resetInput();
-      this.sendBackspace();
+      this.sendKey('Backspace');
       return;
     }
     const data = this.typedInput() || inputEvent.data || '';
@@ -1331,14 +1331,18 @@ export class GhosttyTerminalSurface {
       return;
     }
     this.clearCompositionInputSuppression();
-    if (data.length > 0) this.options.onData(data);
+    if (this.restingInputValue.length > 0 && inputEvent.inputType === 'insertLineBreak' && data === '\n') {
+      this.sendKey('Enter');
+    } else if (data.length > 0) {
+      this.options.onData(data);
+    }
     this.resetInput();
   };
 
-  private sendBackspace(): void {
-    const key = new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace' });
-    const data = this.core.encodeKey(key, navigator.platform)
-      + this.core.encodeKey(key, navigator.platform, 'release');
+  private sendKey(key: 'Backspace' | 'Enter'): void {
+    const event = new KeyboardEvent('keydown', { key, code: key });
+    const data = this.core.encodeKey(event, navigator.platform)
+      + this.core.encodeKey(event, navigator.platform, 'release');
     if (data.length > 0) this.options.onData(data);
   }
 
